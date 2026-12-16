@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rishabh's Hub</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#020617" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div>
+        <h1 class="title">Rishabh's Hub</h1>
+        <p class="subtitle">Personal apps on GitHub Pages backed by Raspberry Pi data</p>
+      </div>
+      <div id="pi-status" class="status-pill" aria-live="polite">
+        <span class="dot"></span>
+        <span id="pi-status-text">Checking Pi sync...</span>
+      </div>
+    </header>
+
+    <section class="apps-grid" aria-label="Applications">
+      <a class="app-card" href="./predictions/">
+        <div>
+          <div class="card-top">
+            <span class="tag">Pi Synced</span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </div>
+          <h2 class="card-title">Prediction vs. Reality</h2>
+          <p class="card-desc">
+            Track Kalshi implied prices against daily spot reality for ETH, WTI Oil, and markets.
+          </p>
+        </div>
+        <div id="predictions-meta" class="card-meta">Loading latest sync...</div>
+      </a>
+
+      <a class="app-card" href="/guided-home-fitness/">
+        <div>
+          <div class="card-top">
+            <span class="tag tag-teal">Offline PWA</span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </div>
+          <h2 class="card-title">Guided Home Fitness</h2>
+          <p class="card-desc">
+            Voice-guided home workout player designed for calm, offline-first daily routines.
+          </p>
+        </div>
+        <div class="card-meta">Standalone PWA · /guided-home-fitness/</div>
+      </a>
+    </section>
+
+    <footer class="footer">
+      <span>Data store: <a href="/app-data/status/heartbeat.json">/app-data/</a></span>
+      <span><a href="https://github.com/rishabh7g/rishabh7g.github.io">Source on GitHub</a></span>
+    </footer>
+  </main>
+
+  <script>
+    function formatRelative(isoStr) {
+      if (!isoStr) return "unknown";
+      const diffMs = Date.now() - new Date(isoStr).getTime();
+      if (Number.isNaN(diffMs)) return isoStr;
+      const mins = Math.floor(diffMs / 60000);
+      if (mins < 1) return "just now";
+      if (mins < 60) return `${mins}m ago`;
+      const hours = Math.floor(mins / 60);
+      if (hours < 24) return `${hours}h ago`;
+      const days = Math.floor(hours / 24);
+      return `${days}d ago`;
+    }
+
+    async function loadStatus() {
+      const pill = document.getElementById("pi-status");
+      const statusText = document.getElementById("pi-status-text");
+      const predMeta = document.getElementById("predictions-meta");
+
+      try {
+        const res = await fetch("/app-data/status/heartbeat.json", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const pred = data.services?.predictions;
+        pill.classList.add(pred?.status === "ok" || !pred ? "ok" : "warn");
+        statusText.textContent = `Pi synced ${formatRelative(data.updated_at)}`;
+        if (pred) {
+          predMeta.textContent = `${pred.summary || "Synced"} · ${formatRelative(pred.last_run_at)}`;
+          return;
+        }
+      } catch (_err) {
+        pill.classList.add("warn");
+        statusText.textContent = "Pi status unavailable";
+      }
+
+      try {
+        const [hRes, mRes] = await Promise.all([
+          fetch("/app-data/predictions/health.json", { cache: "no-store" }),
+          fetch("/app-data/predictions/markets.json", { cache: "no-store" }),
+        ]);
+        if (hRes.ok && mRes.ok) {
+          const health = await hRes.json();
+          const markets = await mRes.json();
+          const count = (markets.markets || []).length;
+          const ranAt = health.latest_run?.ran_at;
+          predMeta.textContent = `${count} markets · synced ${formatRelative(ranAt)}`;
+          return;
+        }
+      } catch (_err) {}
+      predMeta.textContent = "Open dashboard →";
+    }
+
+    loadStatus();
+  </script>
+</body>
+</html>

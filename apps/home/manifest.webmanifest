@@ -1,0 +1,10 @@
+{
+  "name": "Rishabh's Hub",
+  "short_name": "Hub",
+  "description": "Personal web applications powered by GitHub Pages and Raspberry Pi.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#020617"
+}
