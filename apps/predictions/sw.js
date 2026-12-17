@@ -1,8 +1,7 @@
-const CACHE_NAME = "prediction-tracker-v4";
+const CACHE_NAME = "prediction-tracker-v5";
 const SHELL_ASSETS = [
   "./",
   "./styles.css",
-  "./vendor/chart.umd.min.js",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png"

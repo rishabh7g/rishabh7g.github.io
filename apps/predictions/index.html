@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Prediction vs. Reality — Kalshi Tracker</title>
+  <title>Macro Driver Outlook — Kalshi AI Tracker</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="theme-color" content="#020617" />
   <meta name="tracker-static-mode" content="true" />
@@ -12,7 +12,6 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="stylesheet" href="./styles.css" />
-  <script src="./vendor/chart.umd.min.js"></script>
 </head>
 <body>
   <main class="container">
@@ -20,81 +19,77 @@
     <header class="header">
       <div>
         <a class="home-link" href="../">← Home</a>
-        <h1 class="title">Prediction vs. Reality</h1>
-        <p id="market-subtitle" class="subtitle">Loading...</p>
+        <h1 class="title">Macro Driver Outlook</h1>
+        <p id="market-subtitle" class="subtitle">AI 7-day forecasts from indirect Kalshi signals</p>
       </div>
       <div class="header-actions">
-        <div id="market-tabs" class="tabs" role="tablist" aria-label="Tracked markets"></div>
+        <div id="market-tabs" class="tabs" role="tablist" aria-label="Tracked assets"></div>
         <button id="sync-btn" class="btn" onclick="triggerSync()">Refresh</button>
       </div>
     </header>
 
     <div id="error-banner" class="error-banner hidden" role="alert"></div>
 
-    <!-- 1. Answer: Hero Verdict -->
-    <section class="card">
+    <!-- 1. Hero: AI 7-Day Driver Forecast -->
+    <section class="card card-accent">
       <div class="row-between">
-        <span id="verdict-badge" class="badge badge-muted">Checking...</span>
-        <span id="latest-date" class="muted"></span>
+        <span id="forecast-badge" class="badge badge-muted">Checking...</span>
+        <span id="forecast-horizon" class="muted"></span>
       </div>
 
-      <p id="verdict-sentence" class="verdict-text">Loading latest comparison...</p>
+      <p id="forecast-summary" class="verdict-text">Loading AI driver outlook...</p>
 
       <div class="grid-2">
         <div class="stat-box">
-          <p id="label-implied" class="stat-label stat-label-indigo">Kalshi Predicts</p>
-          <p id="hero-implied" class="stat-value">—</p>
+          <p class="stat-label stat-label-indigo">Spot at Call</p>
+          <p id="hero-spot" class="stat-value">—</p>
         </div>
         <div class="stat-box">
-          <p id="label-actual" class="stat-label stat-label-green">Actual Price</p>
-          <p id="hero-actual" class="stat-value">—</p>
+          <p class="stat-label stat-label-green">Driver Regime</p>
+          <p id="hero-regime" class="stat-value stat-value-sm">—</p>
         </div>
       </div>
 
-      <p id="track-record" class="track-record"></p>
+      <div id="key-drivers-wrap" class="chips-wrap hidden"></div>
+      <p id="forecast-invalidation" class="track-record"></p>
     </section>
 
-    <!-- 2. Why: Market Takeaway (hidden when low liquidity or unavailable) -->
-    <section id="insight-section" class="card card-accent hidden">
-      <div class="row-between">
-        <h2 class="section-title takeaway-title">Market Takeaway</h2>
-        <span id="insight-week" class="muted"></span>
-      </div>
-      <p id="insight-catalyst" class="takeaway-body"></p>
-      <p id="insight-distribution" class="takeaway-sub"></p>
-    </section>
-
-    <!-- 3. Trend: Clean 2-Line Chart -->
-    <section class="card">
-      <div class="row-between">
-        <h2 class="section-title">Over Time</h2>
-        <span id="chart-note" class="muted">Daily</span>
-      </div>
-      <div class="chart-wrap">
-        <canvas id="price-chart"></canvas>
-      </div>
-    </section>
-
-    <!-- 4. Drivers: What's Behind This? -->
-    <section id="signals-section" class="hidden">
+    <!-- 2. Indirect Kalshi Drivers -->
+    <section id="signals-section">
       <div class="row-between" style="margin-bottom: 0.65rem;">
-        <h2 class="section-title">What's Behind This?</h2>
-        <span class="muted">Related market signals</span>
+        <h2 class="section-title">Kalshi Macro & Market Drivers</h2>
+        <span id="signals-count" class="muted"></span>
       </div>
       <div id="signals-grid" class="grid-3"></div>
     </section>
 
-    <!-- Collapsed Details -->
+    <!-- 3. AI Track Record -->
+    <section class="card">
+      <div class="row-between">
+        <h2 class="section-title">AI Call Track Record</h2>
+        <span id="hit-rate-badge" class="badge badge-muted">No graded calls yet</span>
+      </div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>7d Call</th>
+              <th>Spot</th>
+              <th>Target</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody id="track-record-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Collapsed Sync Status -->
     <details class="card">
-      <summary>More details</summary>
-      <div style="margin-top: 0.85rem;">
-        <div id="sync-status" class="muted"></div>
-        <div style="overflow-x: auto;">
-          <table>
-            <thead id="details-head"></thead>
-            <tbody id="details-table"></tbody>
-          </table>
-        </div>
+      <summary>Sync status</summary>
+      <div style="margin-top: 0.75rem;">
+        <div id="sync-status" class="muted">Loading...</div>
       </div>
     </details>
   </main>
@@ -108,35 +103,26 @@
     ).replace(/\/$/, "");
     const apiPath = {
       health: () => (STATIC_MODE ? `${DATA_BASE}/health.json` : "/api/health"),
-      markets: () => (STATIC_MODE ? `${DATA_BASE}/markets.json` : "/api/markets"),
-      snapshots: (ticker) =>
-        STATIC_MODE
-          ? `${DATA_BASE}/markets/${encodeURIComponent(ticker)}.json`
-          : `/api/markets/${encodeURIComponent(ticker)}/snapshots`,
-      scorecard: () => (STATIC_MODE ? `${DATA_BASE}/scorecard.json` : "/api/scorecard"),
+      drivers: () => (STATIC_MODE ? `${DATA_BASE}/drivers.json` : "/api/drivers"),
     };
 
-    let chartInstance = null;
-    let marketsCache = [];
-    let scorecardCache = null;
-    let selectedTicker = null;
+    const TOPIC_ORDER = ["ETH", "WTI Oil"];
+    const TOPIC_META = {
+      "WTI Oil": { prefix: "$", decimals: 2, shortName: "WTI Oil", fullTitle: "WTI Crude Oil · Indirect Kalshi Drivers" },
+      "ETH": { prefix: "$", decimals: 2, shortName: "ETH", fullTitle: "Ethereum (ETH) · Indirect Kalshi Drivers" },
+    };
+
+    let driversCache = {};
     let currentTopic = "ETH";
 
-    const TOPIC_META = {
-      "AUD/INR": { prefix: "₹", decimals: 2, isFx: true, shortName: "AUD to INR", fullTitle: "AUD to INR Exchange Rate" },
-      "WTI Oil": { prefix: "$", decimals: 2, isFx: false, shortName: "WTI Oil", fullTitle: "WTI Crude Oil ($/bbl)" },
-      "ETH": { prefix: "$", decimals: 0, isFx: false, shortName: "Ethereum (ETH)", fullTitle: "Ethereum (ETH) — Year-End 2026" },
-    };
-
-    const getTopicMeta = (topic) => TOPIC_META[topic] || { prefix: "$", decimals: 2, isFx: false, shortName: topic, fullTitle: topic };
-    const isInr = () => getTopicMeta(currentTopic).isFx;
-
-    function friendlyName(market) {
-      return TOPIC_META[market.topic]?.shortName || market.title || market.topic;
+    function getTopicMeta(topic) {
+      return TOPIC_META[topic] || { prefix: "$", decimals: 2, shortName: topic, fullTitle: topic };
     }
 
-    function friendlyFullTitle(market) {
-      return TOPIC_META[market.topic]?.fullTitle || market.title || market.topic;
+    function fmtSpot(v, topic = currentTopic) {
+      if (v === null || v === undefined) return "—";
+      const { prefix, decimals } = getTopicMeta(topic);
+      return prefix + Number(v).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     }
 
     function formatHumanDate(dateStr) {
@@ -149,118 +135,145 @@
       return d.toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
     }
 
-    function fmtValue(v, topic = currentTopic) {
-      if (v === null || v === undefined) return "—";
-      const { prefix, decimals } = getTopicMeta(topic);
-      return prefix + Number(v).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-    }
-
-    function isLongHorizonMarket(market) {
-      if (!market || market.status === "settled" || !market.close_time) return false;
-      const daysToClose = (new Date(market.close_time).getTime() - Date.now()) / 86400000;
-      return daysToClose > 7;
-    }
-
-    function setVerdict(market, latest) {
-      const badge = document.getElementById("verdict-badge");
-      const sentence = document.getElementById("verdict-sentence");
-      const impliedEl = document.getElementById("hero-implied");
-      const actualEl = document.getElementById("hero-actual");
-      const dateEl = document.getElementById("latest-date");
-
-      document.getElementById("label-actual").textContent = isInr() ? "Actual Rate" : "Actual Price Today";
-      document.getElementById("label-implied").textContent = isLongHorizonMarket(market)
-        ? "Kalshi Year-End Target"
-        : "Kalshi Predicts";
-
-      if (!latest || latest.implied_value == null || latest.actual_value == null || latest.actual_value === 0) {
-        impliedEl.textContent = "—";
-        actualEl.textContent = "—";
-        dateEl.textContent = "";
-        badge.textContent = "Waiting for data";
-        badge.className = "badge badge-muted";
-        sentence.textContent = "Click Refresh to fetch today's prediction and actual price.";
-        return;
-      }
-
-      const implied = latest.implied_value;
-      const actual = latest.actual_value;
-      impliedEl.textContent = fmtValue(implied);
-      actualEl.textContent = fmtValue(actual);
-
-      const todayUtc = new Date().toISOString().slice(0, 10);
-      const dateLabel = formatHumanDate(latest.date_str);
-      dateEl.textContent =
-        latest.date_str !== todayUtc && !isLongHorizonMarket(market)
-          ? `Latest: ${dateLabel} (awaiting next session)`
-          : `Updated ${dateLabel}`;
-
-      // A2: Never show a closeness verdict when trading is too thin
-      if (latest.low_liquidity) {
-        badge.textContent = "Not Enough Trading";
-        badge.className = "badge badge-amber";
-        sentence.textContent = "Too few trades on Kalshi right now to form a reliable prediction.";
-        return;
-      }
-
-      const diff = implied - actual;
-      const absPct = Math.abs(diff / actual) * 100;
-
-      // A1: Long-horizon active market (e.g. ETH Jan 1, 2027) -> Outlook, not Accuracy error
-      if (isLongHorizonMarket(market)) {
-        const closeDate = new Date(market.close_time).toLocaleDateString(undefined, {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-          timeZone: "UTC",
-        });
-        const sign = diff >= 0 ? "+" : "-";
-        badge.textContent = `Market Outlook (${sign}${absPct.toFixed(1)}%)`;
-        badge.className = "badge badge-indigo";
-        const dirWord = Math.abs(diff) < 1 ? "in line with" : diff > 0 ? "higher than" : "lower than";
-        sentence.textContent =
-          Math.abs(diff) < 1
-            ? `Kalshi expects ${currentTopic} at ${fmtValue(implied)} on ${closeDate}, matching today's price.`
-            : `Kalshi expects ${currentTopic} at ${fmtValue(implied)} on ${closeDate} — ${fmtValue(Math.abs(diff))} ${dirWord} today's ${fmtValue(actual)}.`;
-        return;
-      }
-
-      // A3: Calibrated closeness bands (tighter for daily FX & Oil)
-      const [tightBand, midBand] = isInr() ? [0.5, 1.5] : currentTopic === "WTI Oil" ? [1.5, 5.0] : [5.0, 15.0];
-      if (absPct <= tightBand) {
-        badge.textContent = `Very Close (within ${absPct.toFixed(1)}%)`;
-        badge.className = "badge badge-green";
-      } else if (absPct <= midBand) {
-        badge.textContent = `Somewhat Close (${absPct.toFixed(1)}% off)`;
-        badge.className = "badge badge-amber";
-      } else {
-        badge.textContent = `Far Off (${absPct.toFixed(1)}% off)`;
-        badge.className = "badge badge-red";
-      }
-
-      const thresholdSpotOn = isInr() || currentTopic === "WTI Oil" ? 0.05 : 1;
-      const direction = Math.abs(diff) < thresholdSpotOn ? "spot on" : diff > 0 ? "higher" : "lower";
-      sentence.textContent =
-        direction === "spot on"
-          ? `Kalshi's prediction (${fmtValue(implied)}) matches today's actual ${currentTopic} (${fmtValue(actual)}).`
-          : `Kalshi predicts ${fmtValue(implied)} while actual ${currentTopic} is ${fmtValue(actual)} — ${fmtValue(Math.abs(diff))} ${direction}.`;
-    }
-
-    function renderTabs() {
+    function renderTabs(topics) {
       const container = document.getElementById("market-tabs");
       container.innerHTML = "";
-      for (const m of marketsCache) {
+      for (const topic of topics) {
         const btn = document.createElement("button");
-        btn.className = "tab" + (m.event_ticker === selectedTicker ? " active" : "");
-        btn.textContent = friendlyName(m);
+        btn.className = "tab" + (topic === currentTopic ? " active" : "");
+        btn.textContent = getTopicMeta(topic).shortName;
         btn.setAttribute("role", "tab");
-        btn.setAttribute("aria-selected", m.event_ticker === selectedTicker ? "true" : "false");
+        btn.setAttribute("aria-selected", topic === currentTopic ? "true" : "false");
         btn.onclick = () => {
-          selectedTicker = m.event_ticker;
-          renderTabs();
-          loadSnapshots(selectedTicker);
+          currentTopic = topic;
+          renderTabs(topics);
+          renderTopic(currentTopic);
         };
         container.appendChild(btn);
+      }
+    }
+
+    function renderTopic(topic) {
+      const data = driversCache[topic];
+      if (!data) return;
+
+      document.getElementById("market-subtitle").textContent = getTopicMeta(topic).fullTitle;
+
+      const fc = data.ai_forecast;
+      const counts = data.summary_counts || { bullish: 0, bearish: 0, neutral: 0 };
+      const badge = document.getElementById("forecast-badge");
+      const horizonEl = document.getElementById("forecast-horizon");
+      const summaryEl = document.getElementById("forecast-summary");
+      const spotEl = document.getElementById("hero-spot");
+      const regimeEl = document.getElementById("hero-regime");
+      const chipsWrap = document.getElementById("key-drivers-wrap");
+      const invEl = document.getElementById("forecast-invalidation");
+
+      regimeEl.innerHTML = `<span class="text-up">${counts.bullish}↑</span> · <span class="text-down">${counts.bearish}↓</span> · <span class="text-neutral">${counts.neutral}•</span>`;
+
+      if (!fc) {
+        badge.textContent = "Awaiting AI Forecast";
+        badge.className = "badge badge-muted";
+        horizonEl.textContent = "";
+        summaryEl.textContent = "Run the daily collector + insights job to generate the 7-day driver forecast.";
+        spotEl.textContent = "—";
+        chipsWrap.classList.add("hidden");
+        invEl.textContent = "";
+      } else {
+        const biasUpper = (fc.bias || "neutral").toUpperCase();
+        badge.textContent = `${biasUpper} · ${fc.confidence}% confidence`;
+        badge.className =
+          fc.bias === "bullish"
+            ? "badge badge-green"
+            : fc.bias === "bearish"
+            ? "badge badge-red"
+            : "badge badge-amber";
+        horizonEl.textContent = `${fc.horizon || "7d"} call (${formatHumanDate(fc.date_str)} → ${formatHumanDate(fc.target_date_str)})`;
+        summaryEl.textContent = fc.summary_text;
+        spotEl.textContent = fmtSpot(fc.baseline_spot, topic);
+
+        chipsWrap.innerHTML = "";
+        const kd = fc.key_drivers || [];
+        if (kd.length) {
+          chipsWrap.classList.remove("hidden");
+          for (const item of kd) {
+            const chip = document.createElement("span");
+            chip.className = "driver-chip";
+            chip.textContent = item;
+            chipsWrap.appendChild(chip);
+          }
+        } else {
+          chipsWrap.classList.add("hidden");
+        }
+        invEl.textContent = fc.invalidation_text ? `Flip trigger: ${fc.invalidation_text}` : "";
+      }
+
+      // Render driver cards
+      const signals = data.signals || [];
+      document.getElementById("signals-count").textContent = `${signals.length} active signals`;
+      const grid = document.getElementById("signals-grid");
+      grid.innerHTML = "";
+      for (const s of signals) {
+        const cls =
+          s.impact_direction === "up"
+            ? "text-up"
+            : s.impact_direction === "down"
+            ? "text-down"
+            : "text-neutral";
+        const arrow =
+          s.impact_direction === "up" ? "↑ " : s.impact_direction === "down" ? "↓ " : "• ";
+        let deltaHtml = "";
+        if (s.delta_7d !== null && s.delta_7d !== undefined && Math.abs(s.delta_7d) >= 0.01) {
+          const sign = s.delta_7d > 0 ? "+" : "";
+          const formattedDelta = Math.abs(s.delta_7d) >= 100
+            ? Math.round(s.delta_7d).toLocaleString()
+            : Number(s.delta_7d.toFixed(2));
+          deltaHtml = `<span class="delta-pill">7d: ${sign}${formattedDelta}</span>`;
+        }
+        const card = document.createElement("div");
+        card.className = "signal-card";
+        card.innerHTML = `
+          <div class="row-between">
+            <p class="signal-label">${s.label}</p>
+            ${deltaHtml}
+          </div>
+          <p class="signal-reading">${s.reading_text}</p>
+          <p class="signal-impact ${cls}">${arrow}${s.impact_text}</p>
+        `;
+        grid.appendChild(card);
+      }
+
+      // Render AI track record
+      const tr = data.ai_track_record || { graded_count: 0, correct_count: 0, hit_rate_pct: null, history: [] };
+      const hitBadge = document.getElementById("hit-rate-badge");
+      if (tr.graded_count > 0) {
+        hitBadge.textContent = `${tr.correct_count}/${tr.graded_count} correct (${tr.hit_rate_pct}%)`;
+        hitBadge.className = tr.hit_rate_pct >= 60 ? "badge badge-green" : "badge badge-amber";
+      } else {
+        hitBadge.textContent = "Grading starts after 7d";
+        hitBadge.className = "badge badge-muted";
+      }
+
+      const tbody = document.getElementById("track-record-body");
+      tbody.innerHTML = "";
+      for (const row of tr.history || []) {
+        const biasCls = row.bias === "bullish" ? "text-up" : row.bias === "bearish" ? "text-down" : "text-neutral";
+        let outcomeCell = `<span class="muted">Pending</span>`;
+        if (row.graded_at) {
+          const pct = row.outcome_pct_change !== null ? `${row.outcome_pct_change >= 0 ? "+" : ""}${row.outcome_pct_change}%` : "";
+          outcomeCell = row.outcome_correct === 1
+            ? `<span class="text-up">✓ Hit (${pct})</span>`
+            : `<span class="text-down">✕ Miss (${pct})</span>`;
+        }
+        const trEl = document.createElement("tr");
+        trEl.innerHTML = `
+          <td>${formatHumanDate(row.date_str)}</td>
+          <td class="${biasCls}" style="font-weight: 600; text-transform: uppercase;">${row.bias} (${row.confidence}%)</td>
+          <td>${fmtSpot(row.baseline_spot, topic)}</td>
+          <td>${formatHumanDate(row.target_date_str)}</td>
+          <td>${outcomeCell}</td>
+        `;
+        tbody.appendChild(trEl);
       }
     }
 
@@ -276,207 +289,20 @@
       }
     }
 
-    async function loadMarkets() {
-      const res = await fetch(apiPath.markets(), { cache: "no-store" });
+    async function loadDrivers() {
+      const res = await fetch(apiPath.drivers(), { cache: "no-store" });
       const data = await res.json();
-      marketsCache = data.markets || [];
-      if (!marketsCache.length) {
-        document.getElementById("market-subtitle").textContent = "No markets synced yet";
+      driversCache = data.topics || {};
+      const topics = TOPIC_ORDER.filter((t) => driversCache[t]);
+      if (!topics.length) {
+        document.getElementById("market-subtitle").textContent = "No driver data synced yet";
         return;
       }
-      if (!selectedTicker || !marketsCache.some((m) => m.event_ticker === selectedTicker)) {
-        selectedTicker = marketsCache[0].event_ticker;
+      if (!topics.includes(currentTopic)) {
+        currentTopic = topics[0];
       }
-      renderTabs();
-      await loadSnapshots(selectedTicker);
-    }
-
-    async function loadSnapshots(eventTicker) {
-      const res = await fetch(apiPath.snapshots(eventTicker), { cache: "no-store" });
-      if (!res.ok) return;
-      const { market, snapshots, signals, weekly_insight } = await res.json();
-      currentTopic = market.topic || "ETH";
-
-      document.getElementById("market-subtitle").textContent = friendlyFullTitle(market);
-
-      const latest = snapshots.length ? snapshots[snapshots.length - 1] : null;
-      setVerdict(market, latest);
-      updateTrackRecord(market, snapshots);
-      renderChart(snapshots);
-
-      // Hide AI takeaway if liquidity is too thin so we never show AI text on noise
-      renderWeeklyInsight(latest && latest.low_liquidity ? null : weekly_insight);
-      renderSignals(signals || []);
-    }
-
-    function updateTrackRecord(market, snapshots) {
-      const el = document.getElementById("track-record");
-      if (!snapshots.length) {
-        el.textContent = "";
-        return;
-      }
-      const daysLabel = snapshots.length === 1 ? "1 day" : `${snapshots.length} days`;
-      if (isLongHorizonMarket(market)) {
-        const closeDate = new Date(market.close_time).toLocaleDateString(undefined, {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-          timeZone: "UTC",
-        });
-        el.textContent = `Tracking daily (${daysLabel} recorded) · Final accuracy scored on ${closeDate}.`;
-        return;
-      }
-      const sc = (scorecardCache?.markets || []).find((m) => m.event_ticker === market.event_ticker);
-      if (sc && sc.mae !== null && !(snapshots[snapshots.length - 1]?.low_liquidity)) {
-        el.textContent = `So far: within ${fmtValue(sc.mae)} (${sc.mape.toFixed(1)}%) on average over ${daysLabel}.`;
-      } else {
-        el.textContent = `Tracking daily (${daysLabel} recorded).`;
-      }
-    }
-
-    function renderChart(snapshots) {
-      const noteEl = document.getElementById("chart-note");
-      noteEl.textContent =
-        snapshots.length < 2
-          ? "Daily trend line appears after 2+ days"
-          : "Daily";
-
-      const ctx = document.getElementById("price-chart").getContext("2d");
-      const labels = snapshots.map((s) => formatHumanDate(s.date_str));
-      const implied = snapshots.map((s) => s.implied_value);
-      const actual = snapshots.map((s) => s.actual_value);
-
-      if (chartInstance) chartInstance.destroy();
-      chartInstance = new Chart(ctx, {
-        type: "line",
-        data: {
-          labels,
-          datasets: [
-            {
-              label: "Kalshi Prediction",
-              data: implied,
-              borderColor: "#818cf8",
-              backgroundColor: "rgba(129, 140, 248, 0.12)",
-              borderWidth: 2.5,
-              tension: 0.2,
-              pointRadius: 5,
-            },
-            {
-              label: isInr() ? "Actual Rate" : "Actual Price",
-              data: actual,
-              borderColor: "#34d399",
-              backgroundColor: "rgba(52, 211, 153, 0.12)",
-              borderWidth: 2.5,
-              tension: 0.2,
-              pointRadius: 5,
-            },
-          ],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: "index", intersect: false },
-          plugins: {
-            legend: { labels: { color: "#cbd5e1", usePointStyle: true } },
-          },
-          scales: {
-            x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(51,65,85,0.35)" } },
-            y: {
-              ticks: {
-                color: "#cbd5e1",
-                callback: (v) => (isInr() ? "₹" : "$") + Number(v).toLocaleString(),
-              },
-              grid: { color: "rgba(51,65,85,0.35)" },
-            },
-          },
-        },
-      });
-    }
-
-    function renderSignals(signals) {
-      const sec = document.getElementById("signals-section");
-      const grid = document.getElementById("signals-grid");
-      grid.innerHTML = "";
-      if (!signals.length) {
-        sec.classList.add("hidden");
-        return;
-      }
-      sec.classList.remove("hidden");
-      for (const s of signals) {
-        const cls =
-          s.impact_direction === "up"
-            ? "text-up"
-            : s.impact_direction === "down"
-            ? "text-down"
-            : "text-neutral";
-        const arrow =
-          s.impact_direction === "up" ? "↑ " : s.impact_direction === "down" ? "↓ " : "• ";
-        const card = document.createElement("div");
-        card.className = "signal-card";
-        card.innerHTML = `
-          <p class="signal-label">${s.label}</p>
-          <p class="signal-reading">${s.reading_text}</p>
-          <p class="signal-impact ${cls}">${arrow}${s.impact_text}</p>
-        `;
-        grid.appendChild(card);
-      }
-    }
-
-    function renderWeeklyInsight(insight) {
-      const sec = document.getElementById("insight-section");
-      if (!insight) {
-        sec.classList.add("hidden");
-        return;
-      }
-      sec.classList.remove("hidden");
-      document.getElementById("insight-week").textContent = `Updated ${formatHumanDate(insight.week_str)}`;
-      document.getElementById("insight-catalyst").textContent = insight.catalyst_text;
-      document.getElementById("insight-distribution").textContent = insight.distribution_text;
-    }
-
-    async function loadScorecard() {
-      const res = await fetch(apiPath.scorecard(), { cache: "no-store" });
-      scorecardCache = await res.json();
-
-      const markets = scorecardCache.markets || [];
-      const has30 = markets.some((m) => m.checkpoints?.["30d"]?.diff !== undefined);
-      const has7 = markets.some((m) => m.checkpoints?.["7d"]?.diff !== undefined);
-      const has1 = markets.some((m) => m.checkpoints?.["1d"]?.diff !== undefined);
-
-      const head = document.getElementById("details-head");
-      head.innerHTML = `
-        <tr>
-          <th>Market</th>
-          <th>Days</th>
-          ${has30 ? "<th>30d Before</th>" : ""}
-          ${has7 ? "<th>7d Before</th>" : ""}
-          ${has1 ? "<th>1d Before</th>" : ""}
-          <th>Avg Difference</th>
-        </tr>
-      `;
-
-      const tbody = document.getElementById("details-table");
-      tbody.innerHTML = "";
-      for (const m of markets) {
-        const { prefix, decimals } = getTopicMeta(m.topic);
-        const fmtRowVal = (v) =>
-          v === null || v === undefined ? "—" : prefix + Number(v).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-        const fmtRowSigned = (v) =>
-          v === null || v === undefined ? "—" : `${v >= 0 ? "+" : "-"}${prefix}${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
-        const fmtRowCp = (cp) =>
-          cp && cp.diff !== null ? `${fmtRowSigned(cp.diff)} (${cp.pct_diff.toFixed(1)}%)` : "—";
-
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td style="font-weight: 500; color: #fff;">${friendlyFullTitle(m)}</td>
-          <td>${m.snapshots_count}</td>
-          ${has30 ? `<td>${fmtRowCp(m.checkpoints?.["30d"])}</td>` : ""}
-          ${has7 ? `<td>${fmtRowCp(m.checkpoints?.["7d"])}</td>` : ""}
-          ${has1 ? `<td>${fmtRowCp(m.checkpoints?.["1d"])}</td>` : ""}
-          <td>${m.mae !== null ? `${fmtRowVal(m.mae)} (${m.mape?.toFixed(1)}%)` : "—"}</td>
-        `;
-        tbody.appendChild(tr);
-      }
+      renderTabs(topics);
+      renderTopic(currentTopic);
     }
 
     async function triggerSync() {
@@ -484,16 +310,8 @@
       const errBanner = document.getElementById("error-banner");
       errBanner.classList.add("hidden");
       btn.disabled = true;
-      btn.textContent = STATIC_MODE ? "Refreshing..." : "Syncing...";
+      btn.textContent = "Refreshing...";
       try {
-        if (!STATIC_MODE) {
-          const res = await fetch("/api/sync", { method: "POST" });
-          const data = await res.json();
-          if (!res.ok || data.status === "error") {
-            errBanner.textContent = data.message || "Could not refresh data right now. Please try again.";
-            errBanner.classList.remove("hidden");
-          }
-        }
         await refreshAll();
       } catch (_err) {
         errBanner.textContent = "Network error while refreshing. Check your connection and try again.";
@@ -505,8 +323,7 @@
     }
 
     async function refreshAll() {
-      await Promise.all([loadHealth(), loadScorecard()]);
-      await loadMarkets();
+      await Promise.all([loadHealth(), loadDrivers()]);
     }
 
     refreshAll();

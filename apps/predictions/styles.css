@@ -104,6 +104,25 @@ html, body {
 .stat-label-indigo { color: #a5b4fc; }
 .stat-label-green { color: #6ee7b7; }
 .stat-value { font-size: 1.75rem; font-weight: 700; color: #ffffff; margin: 0.25rem 0 0; }
+.stat-value-sm { font-size: 1.25rem; padding-top: 0.25rem; }
+.chips-wrap { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.9rem; }
+.driver-chip {
+  font-size: 0.75rem;
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid #334155;
+  border-radius: 9999px;
+  padding: 0.25rem 0.65rem;
+}
+.delta-pill {
+  font-size: 0.7rem;
+  color: #a5b4fc;
+  background: rgba(99, 102, 241, 0.14);
+  border: 1px solid rgba(99, 102, 241, 0.28);
+  border-radius: 9999px;
+  padding: 0.1rem 0.45rem;
+  white-space: nowrap;
+}
 .track-record { font-size: 0.875rem; color: #94a3b8; margin: 0.9rem 0 0; }
 .section-title { font-size: 0.875rem; font-weight: 600; color: #e2e8f0; margin: 0; }
 .takeaway-title { color: #a5b4fc; }
