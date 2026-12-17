@@ -106,10 +106,11 @@
       drivers: () => (STATIC_MODE ? `${DATA_BASE}/drivers.json` : "/api/drivers"),
     };
 
-    const TOPIC_ORDER = ["ETH", "WTI Oil"];
+    const TOPIC_ORDER = ["ETH", "WTI Oil", "AUD/INR"];
     const TOPIC_META = {
       "WTI Oil": { prefix: "$", decimals: 2, shortName: "WTI Oil", fullTitle: "WTI Crude Oil · Indirect Kalshi Drivers" },
       "ETH": { prefix: "$", decimals: 2, shortName: "ETH", fullTitle: "Ethereum (ETH) · Indirect Kalshi Drivers" },
+      "AUD/INR": { prefix: "₹", decimals: 2, shortName: "AUD/INR", fullTitle: "AUD to INR · Indirect Kalshi Drivers" },
     };
 
     let driversCache = {};
